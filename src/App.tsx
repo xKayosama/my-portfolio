@@ -515,11 +515,11 @@ function App() {
         </div>
 
         <section id="projects" aria-labelledby="projects-title" className={sectionClass}>
-          <Carousel aria-labelledby="projects-title" opts={{ align: "start" }}>
+          <Carousel aria-labelledby="projects-title" opts={{ align: "start", watchDrag: true }}>
             <div className="mb-8 flex items-end justify-between gap-3">
               <div>
                 <p className={eyebrowClass}>03 / Projects</p>
-                <h2 id="projects-title" className={headingClass}>Selected work</h2>
+                <h2 id="projects-title" className={headingClass}>Featured Projects</h2>
               </div>
               <div className="flex shrink-0 gap-2">
                 <CarouselPrevious aria-label="Previous project" className="static m-0 size-10" />
@@ -533,7 +533,7 @@ function App() {
               viewport={{ margin: "0px 0px -40px 0px" }}
               variants={{ visible: { transition: { staggerChildren: 0.12 } } }}
             >
-              <CarouselContent className="touch-pan-y touch-pinch-zoom sm:grid sm:auto-cols-[50%] sm:grid-flow-col sm:grid-rows-[repeat(6,auto)]">
+              <CarouselContent className="cursor-grab select-none active:cursor-grabbing sm:grid sm:auto-cols-[50%] sm:grid-flow-col sm:grid-rows-[repeat(6,auto)]">
                 {previewProjects.map(({ title, status = "Personal", platform, preview, previewAlt, liveUrl, description, tools }) => {
                   const projectDisabled = disabledProjectStatuses.has(status);
                   return (
@@ -556,6 +556,7 @@ function App() {
                             src={preview}
                             alt={previewAlt}
                             loading="lazy"
+                            draggable={false}
                             className={`h-full w-full object-contain ${projectDisabled ? "opacity-50 saturate-50" : ""}`}
                           />
                         </div>
@@ -628,7 +629,7 @@ function App() {
         <div className="border-y border-border">
           <section id="experience" aria-labelledby="experience-title" className={sectionClass}>
             <p className={eyebrowClass}>04 / Experience</p>
-            <h2 id="experience-title" className={headingClass}>Experience</h2>
+            <h2 id="experience-title" className={headingClass}>Professional Experience</h2>
             <motion.div
               className="relative mt-8 flex max-w-3xl flex-col gap-4 pl-7 sm:pl-9"
               initial={reduceMotion ? false : "hidden"}

@@ -131,12 +131,57 @@ function Carousel({
 }
 
 function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
-  const { carouselRef, orientation } = useCarousel()
+  const { carouselRef, orientation, api } = useCarousel()
+  const viewportRef = React.useRef<HTMLDivElement | null>(null)
+  const setViewportRef = React.useCallback((node: HTMLDivElement | null) => {
+    viewportRef.current = node
+    carouselRef(node)
+  }, [carouselRef])
+
+  React.useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || !api || orientation !== "horizontal") return
+
+    let distance = 0
+    let lastEvent = 0
+    let advanced = false
+    const handleWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+      if (!horizontal && !event.shiftKey) return
+      const delta = horizontal ? event.deltaX : event.deltaY
+      if (!delta) return
+
+      const now = performance.now()
+      if (now - lastEvent > 180) {
+        distance = 0
+        advanced = false
+      }
+      lastEvent = now
+      const canScroll = delta > 0 ? api.canScrollNext() : api.canScrollPrev()
+      if (!canScroll && !advanced) return
+      event.preventDefault()
+      if (advanced) return
+      const normalized = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientWidth : 1)
+      if (Math.sign(normalized) !== Math.sign(distance)) distance = 0
+      distance += normalized
+      if (Math.abs(distance) < 30) return
+      if (distance > 0) api.scrollNext()
+      else api.scrollPrev()
+      advanced = true
+    }
+
+    viewport.addEventListener("wheel", handleWheel, { passive: false })
+    return () => viewport.removeEventListener("wheel", handleWheel)
+  }, [api, orientation])
 
   return (
     <div
-      ref={carouselRef}
-      className="overflow-hidden"
+      ref={setViewportRef}
+      className={cn(
+        "overflow-hidden",
+        orientation === "horizontal" ? "touch-pan-y touch-pinch-zoom" : "touch-pan-x touch-pinch-zoom"
+      )}
       data-slot="carousel-content"
     >
       <div
