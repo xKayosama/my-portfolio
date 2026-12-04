@@ -374,6 +374,33 @@ function App() {
   const heroRef = useRef<HTMLElement>(null);
   const heroInView = useInView(heroRef);
   const reduceMotion = useReducedMotion();
+  const [atBottom, setAtBottom] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+
+  useEffect(() => {
+    let idleTimer: ReturnType<typeof setTimeout>;
+    const updateScrollPosition = () => {
+      setAtBottom(window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8);
+    };
+    const handleScroll = () => {
+      updateScrollPosition();
+      setIsScrolling(true);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => setIsScrolling(false), 200);
+    };
+    updateScrollPosition();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", updateScrollPosition);
+    const observer = new ResizeObserver(updateScrollPosition);
+    observer.observe(document.body);
+    return () => {
+      clearTimeout(idleTimer);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", updateScrollPosition);
+      observer.disconnect();
+    };
+  }, []);
+
   const timelineDotDuration = reduceMotion ? 0 : 0.15;
   const timelineLineDuration = reduceMotion ? 0 : 0.75;
   const timelineDotVariants = {
@@ -426,6 +453,7 @@ function App() {
                 <Button nativeButton={false} render={<a href="#about" />} size="lg" variant="outline" className="h-11 px-5">
                   About me
                 </Button>
+                <div className="flex w-full items-center justify-center gap-3 sm:w-auto" role="group" aria-label="Social links">
                 {[
                   { label: "LinkedIn", href: "https://www.linkedin.com/in/michael-layosa-7b9138240", icon: (
                     <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="currentColor">
@@ -446,6 +474,7 @@ function App() {
                     <TooltipContent>{label}</TooltipContent>
                   </Tooltip>
                 ))}
+                </div>
               </motion.div>
             </motion.div>
           </div>
@@ -756,11 +785,11 @@ function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 border-t border-border py-2 text-sm text-muted-foreground md:grid-cols-[auto_1fr_auto] md:gap-3 md:py-4">
-            <span className="col-span-2 col-start-1 row-start-2 text-center md:col-span-1 md:row-start-1 md:text-left">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border py-2 text-sm text-muted-foreground md:py-4">
+            <span className="text-left">
               © {new Date().getFullYear()} Michael Layosa<span className="hidden md:inline"> · Personal portfolio</span>
             </span>
-            <div className="col-start-1 row-start-1 -ml-2 flex gap-x-2 [&>a]:min-h-10 [&>a]:min-w-10 [&>a]:justify-center md:col-start-2 md:ml-0 md:flex-wrap md:justify-center md:[&>a]:min-h-0">
+            <div className="flex flex-wrap items-center gap-x-2 [&>a]:min-h-10 [&>a]:min-w-10 [&>a]:justify-center md:[&>a]:min-h-0">
               <FooterSocialLink href="https://www.linkedin.com/in/michael-layosa-7b9138240" label="LinkedIn">
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M20.45 2H3.55C2.69 2 2 2.68 2 3.52v16.96c0 .84.69 1.52 1.55 1.52h16.9c.86 0 1.55-.68 1.55-1.52V3.52c0-.84-.69-1.52-1.55-1.52ZM7.93 18.74H4.96V9.19h2.97v9.55ZM6.44 7.89a1.72 1.72 0 1 1 0-3.44 1.72 1.72 0 0 1 0 3.44Zm12.3 10.85h-2.96v-4.65c0-1.11-.02-2.53-1.54-2.53-1.55 0-1.79 1.21-1.79 2.45v4.73H9.49V9.19h2.84v1.3h.04a3.11 3.11 0 0 1 2.8-1.54c3 0 3.57 1.98 3.57 4.55v5.24Z" />
@@ -776,18 +805,21 @@ function App() {
                 <ArrowUpRight aria-hidden="true" className="hidden size-3.5 md:block" />
               </FooterSocialLink>
             </div>
-            <Tooltip>
-              <TooltipTrigger
-                render={<a href="#home" className={`${footerLinkClass} col-start-2 row-start-1 min-h-10 min-w-10 justify-center justify-self-end max-md:bg-muted md:col-start-3 md:min-h-0`} />}
-              >
-                <span className="sr-only md:not-sr-only">Back to top</span>
-                <ArrowUp aria-hidden="true" className="size-4" />
-              </TooltipTrigger>
-              <TooltipContent className="md:hidden">Back to top</TooltipContent>
-            </Tooltip>
           </div>
         </div>
       </motion.footer>
+      <button
+        type="button"
+        data-active={isScrolling}
+        aria-label={atBottom ? "Scroll to top" : "Scroll to bottom"}
+        onClick={() => window.scrollTo({
+          top: atBottom ? 0 : document.documentElement.scrollHeight,
+          behavior: reduceMotion ? "instant" : "smooth",
+        })}
+        className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-50 flex size-12 items-center justify-center rounded-full border border-border bg-background/70 text-muted-foreground opacity-50 shadow-lg shadow-black/10 backdrop-blur-md transition-[color,background-color,border-color,opacity] data-[active=true]:border-blue-400/60 data-[active=true]:bg-blue-400/10 data-[active=true]:text-blue-300 data-[active=true]:opacity-100 hover:border-blue-400/60 hover:bg-blue-400/10 hover:text-blue-300 hover:opacity-100 focus-visible:text-blue-300 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400 active:text-blue-300 active:opacity-100 motion-reduce:transition-none sm:right-6 sm:size-14"
+      >
+        {atBottom ? <ArrowUp aria-hidden="true" className="size-5 sm:size-6" /> : <ArrowDown aria-hidden="true" className="size-5 sm:size-6" />}
+      </button>
     </>
   );
 }
